@@ -1,0 +1,16 @@
+DTV BIOLOGY • THỤ TINH, THỤ THAI VÀ PHÁT TRIỂN CỦA THAI
+
+Mở index.html bằng Chrome hoặc Edge để dùng khi không có mạng.
+Chọn một cảnh để phát từ đầu cảnh đó. Bấm vào hình để tạm dừng hoặc tiếp tục.
+
+Đưa lên GitHub Pages
+1. Giải nén. Nếu đã có trang GitHub Pages, tạo thư mục thu-tinh trong thư mục đang xuất bản rồi tải index.html vào đó. Giữ nguyên trang chủ hiện có.
+2. Nếu dùng kho mới, tải index.html lên thư mục gốc. Trong Settings → Pages chọn Deploy from a branch → main → /(root) → Save.
+3. Mở địa chỉ trang đã xuất bản. Nếu dùng thư mục thu-tinh, thêm /thu-tinh/ vào cuối địa chỉ trang gốc.
+4. Trong Google Sites, chọn Chèn → Nhúng → Theo URL. Dán địa chỉ trang đã xuất bản. Kéo cao khung để thấy hết các nút, xem trước rồi xuất bản.
+5. Nếu cần dùng mã nhúng, thay URL_TRANG bằng địa chỉ https của mô phỏng.
+<iframe src="URL_TRANG" title="Thụ tinh và sự phát triển của thai" width="100%" height="800" style="border:0" allowfullscreen></iframe>
+
+Tài liệu tham khảo
+https://medlineplus.gov/ency/article/002398.htm
+https://www.msdmanuals.com/home/women-s-health-issues/normal-pregnancy/stages-of-fetal-development

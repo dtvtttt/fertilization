@@ -1,0 +1,89 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DTV Biology · Từ thụ tinh đến khi sinh</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#071d31;color:white;font:16px Arial}main{max-width:1280px;margin:auto}canvas{width:100%;display:block}section,nav{display:flex;gap:6px;padding:6px;align-items:center;flex-wrap:wrap}button,select{background:#143a51;color:white;border:none;padding:10px;border-radius:7px;cursor:pointer;font:bold 15px Arial}button:hover,button.active,#play{background:#75e9d3;color:#082438}input{flex:1;min-width:50px;accent-color:#67dfcf}nav button{flex:auto}main:fullscreen{overflow:auto;background:#071d31}main:fullscreen canvas{max-height:calc(100vh - 115px);object-fit:contain}@media(max-width:600px){button,select{font-size:13px;padding:7px}section,nav{gap:4px}span{font-size:12px}}</style>
+<main><canvas id="v" width="1280" height="720" aria-label="Mô phỏng thụ tinh, làm tổ và sự phát triển của thai"></canvas>
+<section><button id="play">▶ Phát</button><input id="seek" type="range" min="0" max="90" value="0" step=".01" aria-label="Tua"><span id="clock"></span><select id="speed" aria-label="Tốc độ"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select><button id="full">⛶</button></section><nav></nav></main>
+<script>
+const c=v.getContext('2d'),a='#78eed9',w='#f4faff',g='#ffd382',p='#ff9c95',pi=Math.PI,{sin,cos}=Math
+let T=0
+const scenes=[
+['Rụng trứng','Từ buồng trứng đến ống dẫn trứng','RỤNG TRỨNG','Buồng trứng giải phóng một tế bào trứng. Các tua ở đầu ống dẫn trứng','giúp đưa trứng vào trong ống.'],
+['Thụ tinh','Tinh trùng gặp trứng','NGÀY 0','Thụ tinh thường diễn ra ở đoạn bóng của ống dẫn trứng.','Màng của một tinh trùng hòa với màng trứng. Nhân tinh trùng đi vào trứng.'],
+['Hợp tử','Hình thành hợp tử','NGÀY 0','Hợp tử nhận 23 nhiễm sắc thể từ mẹ và 23 từ bố.','Hai bộ nhiễm sắc thể cùng tham gia lần nguyên phân đầu tiên.'],
+['Phân cắt','Một tế bào trở thành nhiều tế bào','NGÀY 1–4','Trong khi di chuyển về tử cung, phôi phân chia nhiều lần.','Số tế bào tăng lên nhưng kích thước toàn phôi gần như không đổi.'],
+['Phôi nang','Một khoang dịch xuất hiện','KHOẢNG NGÀY 5','Phôi dâu phát triển thành phôi nang. Khối tế bào bên trong tạo thành phôi,','còn lớp tế bào ngoài góp phần hình thành nhau thai.'],
+['Làm tổ','Thụ thai và sự làm tổ','KHOẢNG NGÀY 6–7','Phôi nang bắt đầu bám vào niêm mạc tử cung rồi dần vùi sâu vào đó.','Khi phôi làm tổ thành công, thai kỳ được thiết lập.'],
+['Giai đoạn phôi','Các cơ quan bắt đầu hình thành','TUẦN THAI 5–10','Tim bắt đầu đập và hệ thần kinh phát triển. Từ đầu tuần thai thứ 11,','phôi được gọi là thai nhi.'],
+['Thính giác','Thai nhi nghe được âm thanh','TUẦN THAI 19–21','Thai nhi cử động nhiều hơn và có thể nghe âm thanh.','Người mẹ có thể bắt đầu cảm nhận được những chuyển động của thai.'],
+['Hô hấp','Phổi tiếp tục phát triển','TUẦN THAI 23–30','Các nhánh đường dẫn khí và túi khí phát triển. Thai vẫn nhận oxygen','từ máu mẹ qua nhau thai và dây rốn.'],
+['Gần ngày sinh','Thai nhi tiếp tục tăng cân','TUẦN THAI 38–40','Các cơ quan tiếp tục hoàn thiện. Mốc 40 tuần thai tương ứng với khoảng','38 tuần sau thụ tinh trong một chu kỳ kinh điển hình.']]
+function txt(s,x,y,n=26,col=w,b=600,align='left'){c.fillStyle=col;c.font=b+' '+n+'px Arial';c.textAlign=align;c.fillText(s,x,y,1210)}
+function path(d,col,r=0){let h=new Path2D(d);if(r){c.strokeStyle=col;c.lineWidth=r;c.stroke(h)}else{c.fillStyle=col;c.fill(h)}}
+function oval(x,y,r,h,col,edge='',l=2){c.beginPath();c.ellipse(x,y,r,h,0,0,2*pi);c.fillStyle=col;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=l;c.stroke()}}
+function ball(x,y,r,one='#fff1be',two='#ef9461'){let f=c.createRadialGradient(x-r*.33,y-r*.41,0,x,y,r);f.addColorStop(0,one);f.addColorStop(1,two);oval(x,y,r,r,f,'#fff6db99')}
+function local(x,y,s,fn,rot=0){c.save();c.translate(x,y);c.scale(s,s);c.rotate(rot);fn();c.restore()}
+function clamp(t){return Math.min(1,Math.max(t,0))}
+function ease(t){t=clamp(t);return t*t*(3-2*t)}
+function line(x,y,X,Y,col=a,l=2){path('M'+x+' '+y+'L'+X+' '+Y,col,l)}
+function label(s,x,y,X,Y){line(x,y+9,X,Y,'#b4e4e9');oval(X,Y,4,4,a);txt(s,x,y,25,w,600,'center')}
+function anatomy(u){
+let tube='M250 348 C210 165 357 151 456 247 S580 306 675 286'
+path('M593 285 Q685 208 880 261 Q991 320 902 422 Q830 495 840 540 L691 540 Q708 478 625 418 Q578 371 593 285','#b65369')
+path('M614 290 Q771 225 925 304 Q937 356 860 409 Q790 463 796 540 L736 540 Q742 458 667 408 Q606 355 614 290','#f18b87')
+path('M628 291 Q777 269 912 305 Q769 348 769 523 Q750 347 628 291','#642e4e')
+for(let [col,r] of [['#ae5064',60],['#f9a79a',46],['#803e56',23]])path(tube,col,r)
+for(let i=0;i<7;i++)path('M250 332 Q'+(233+i*5)+' 374 '+(198+i*17+4*sin(i+T*3))+' '+(407-5*i),p,10)
+oval(383,426,96,55,'#eda368',g,4)
+for(let i=0;i<9;i++)ball(381+66*cos(i*.7),426+28*sin(i*.7),9+i%3*4)
+label('Buồng trứng',432,517,407,460);label('Ống dẫn trứng',502,162,430,225);label('Tử cung',1025,241,899,301);label('Niêm mạc tử cung',1035,459,858,384)
+let pts=[[320,396,280,394,255,388,250,348],[250,348,210,165,357,151,456,247],[456,247,555,343,580,306,675,286],[675,286,710,296,753,307,762,356]]
+let i=u<.16?0:u<.56?1:u<.88?2:3,b=(u-[0,.16,.56,.88][i])/[.16,.4,.32,.12][i],d=1-b,m=pts[i],coord=z=>d**3*m[z]+3*d*d*b*m[z+2]+3*d*b*b*m[z+4]+b**3*m[z+6],pos={x:coord(0),y:coord(1)}
+local(pos.x,pos.y,1,()=>{oval(0,0,25+3*sin(T*4),25+3*sin(T*4),'#ffc64a22',g);ball(0,0,13);oval(0,0,5,5,'#754c87')})
+}
+function sperm(x,y,rot){local(x,y,1,()=>{c.beginPath();c.moveTo(0,0);for(let i=1;i<118;i++)c.lineTo(-i,14*sin(i*.09-T*9)*i/118);c.strokeStyle=a;c.lineWidth=4;c.stroke();oval(0,0,15,9,a,w)},rot)}
+function egg(t){
+oval(785,343,166,166,'#ffce9166',g,5);ball(785,343,146)
+for(let i=0;i<55;i++)oval(785+156*cos(i*.114),343+156*sin(i*.114),4,4,g)
+if(t<9){for(let i of [-1,1])sperm(326+28*t,343+i*(151-7*t+7*sin(t*3)),i*-.29)
+if(t<5.5)sperm(190+452*ease(t/5.5),343,0)
+txt('Tinh trùng',243,182,26,a);txt('Trứng',976,351,26,g)}
+let q=ease((t-5.4)/7)
+ball(849-34*q,343,32,'#fbd6ff','#9852aa')
+if(t>=5.4)ball(645+110*q,343,8+24*ease((t-5.4)/2),'#cfffff','#118f99')
+if(t>=9){txt('Từ bố',145,253,27,a);txt('23 NST',145,309,46,a);txt('Từ mẹ',145,393,27,'#f0bfff');txt('23 NST',145,449,46,'#f0bfff');if(t>12){txt('Hợp tử',996,316,28,g);txt('46 NST',996,375,44,g)}}
+}
+function cluster(n){oval(0,0,144,144,'#ffcb7822',g,4);let r=[130,67,54,39,27][n];for(let i=0;i<2**n;i++){let d=[0,67,77,93,111][n],b=i*2*pi/[1,2,4,7,12][n]+.785;if(n==3&&i==7)d=0;if(n==4&&i>=12){d=41;b=i*pi/2}let x=d*cos(b),y=d*sin(b);ball(x,y,r);ball(x,y,r*.26,'#efd1fc','#805490')}}
+function blast(q){ball(0,0,136,'#b1ebe9','#367a98');for(let i=0;i<24;i++)ball(121*cos(i*pi/12),121*sin(i*pi/12),16);for(let i=0;i<12;i++){let b=i*2.4,d=13*Math.sqrt(i);ball(d*cos(b),d*sin(b)+63,17,'#f6d6ff','#ad77c7')}}
+function draw(t){
+T=t;let j=Math.min(9,Math.floor(t/9)),s=scenes[j],u=t/9-j
+c.lineCap='round';let bg=c.createRadialGradient(650,318,50,650,318,690);bg.addColorStop(0,'#164964');bg.addColorStop(1,'#071c31');c.fillStyle=bg;c.fillRect(0,0,1280,720)
+txt('DTV   /   SINH HỌC NGƯỜI      •      '+String(j+1).padStart(2,'0')+' / 10',50,45,21,a)
+txt(s[1],48,104,46);txt(s[2],1226,98,28,g,700,'right')
+if(!j)anatomy(.44*ease(u*1.17))
+if(j==1||j==2)egg(t-9)
+if(j==3){local(-32,134,.72,()=>anatomy(.44+.56*ease(u)));local(973,323,1,()=>cluster(Math.min(4,Math.floor(u*5))),u*.5);txt(['Hợp tử','2 tế bào','4 tế bào','8 tế bào','Phôi dâu'][Math.min(4,Math.floor(u*5))],973,520,30,g,600,'center')}
+if(j==4){let h=ease((u-.05)*2);local(636,345,1,()=>{c.globalAlpha=1-h;cluster(4);c.globalAlpha=h;blast()});if(h>.65){label('Khoang dịch',314,254,610,304);label('Lớp tế bào ngoài',935,205,720,259);label('Khối tế bào bên trong',975,445,666,406)}}
+if(j==5){let h=ease(u),y=237+199*h;path('M115 365 Q360 348 523 365 Q640 '+(370+195*h)+' 757 365 Q925 349 1165 365 V535 H115Z','#b85a70');for(let i=0;i<42;i++){let x=127+i*25;let z=365+Math.max(0,1-((x-640)/124)**2)*111*h;oval(x,z,12,22,p);oval(x,z+4,6,9,'#993b62');if(i%3==0)path('M'+x+' '+(z+28)+' q-27 26 0 49 t0 46','#ec9696',7)}
+local(640,y,.68,blast);txt('Niêm mạc tử cung',171,506,27,w);label('Phôi nang',922,231,702,y-32)}
+if(j>=6){
+let k=j-6,x=330,y=322
+oval(x,y,158,158,'#0c2e45','#488398',3)
+if(k==0){local(x,y,1+.08*Math.pow(Math.max(0,sin(t*12)),4),()=>{path('M0 97 C-220 -52 -58 -146 0 -61 C58 -146 220 -52 0 97','#ef7880');path('M-110 0 H-44 L-25 -31 L-5 39 L15 -50 L33 0 H110',w,6)})}
+if(k==1){local(x,y,1,()=>{path('M-39 -17 C-66 -136 111 -141 73 -12 C60 23 40 25 35 69 C28 126 -39 116 -31 62',g,14);path('M-10 -34 C-2 -101 81 -57 34 -9 Q-4 14 10 41 Q-28 58 -25 19',p,11);for(let i=0;i<3;i++){let q=(u*7+i/3)%1;c.globalAlpha=q;path('M'+(-140+76*q)+' -54 q49 54 0 108',a,6)}})}
+if(k==2){local(x,y,1,()=>{for(let d of [-1,1]){c.save();c.scale(d,1);path('M13 52 Q9 -103 55 -78 Q118 -42 110 80 Q100 113 37 84 Q13 78 13 52',p);path('M0 -111 V-24 L66 30 M34 4 L40 -39 M52 19 L46 64',w,10);for(let i=0;i<8;i++){let b=i*2.4;ball(72+19*cos(b),32+19*sin(b),4+5*ease(u),'#fefdeb','#e16872')}c.restore()}})}
+if(k==3){txt('40',330,348,112,g,700,'center');txt('tuần thai',330,400,29,w,600,'center');c.beginPath();c.arc(x,y,146,-pi/2,-pi/2+pi*2*ease(1.4*u));c.strokeStyle=a;c.lineWidth=9;c.stroke()}
+txt(['Tim và hệ thần kinh','Âm thanh và cử động','Hệ hô hấp','Mốc dự sinh'][k],560,245,41,g)
+let notes=[['Tim bắt đầu co bóp.','Não và tủy sống đang hình thành.'],['Thai có thể nghe âm thanh.','Mẹ có thể cảm nhận thai máy.'],['Đường dẫn khí phân nhánh.','Các túi khí dần hình thành.'],['Khoảng 38 tuần sau thụ tinh.','Thời điểm sinh có thể khác nhau.']][k]
+notes.forEach((z,i)=>{c.globalAlpha=ease((u-i*.25)*6);txt(z,560,320+i*54,32,w,500);c.globalAlpha=1})
+line(156,515,1124,515,'#507587',6);let week=[5,19,23,38][k]+[5,2,7,2][k]*u;line(156,515,156+week*24.2,515,a,6);for(let i=0;i<=40;i+=5){oval(156+i*24.2,515,6,6,i<=week?a:w);txt(''+i,156+i*24.2,548,21,w,500,'center')}txt('Tuần',60,524,22,a)}
+c.fillStyle='#06182b';c.fillRect(0,566,1280,154)
+txt(s[3],640,609,30,w,500,'center');txt(s[4],640,650,30,w,500,'center')
+txt(j<6?'Mô hình không theo tỉ lệ  •  Các ngày được tính từ lúc thụ tinh.':'Tuổi thai được tính từ ngày đầu của kỳ kinh cuối.',640,694,21,a,500,'center')
+for(let i=0;i<10;i++)line(7+128*i,716,121+128*i,716,i<=j?a:'#28506a',5)
+}
+let pending, time=0,run=false,last=0,buttons=scenes.map((s,i)=>{let b=document.createElement('button');b.textContent=(i+1)+' · '+s[0];b.onclick=()=>{time=i*9;refresh();start()};document.querySelector('nav').append(b);return b})
+function refresh(){draw(time);seek.value=time;clock.textContent=Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0')+' / 1:30';buttons.forEach((b,i)=>b.classList.toggle('active',i==Math.min(9,Math.floor(time/9))))}
+function tick(now){if(!run)return;time=Math.min(90,time+(now-last)*speed.value/1000);last=now;refresh();if(time>=90)pause();else pending=requestAnimationFrame(tick)}
+function start(){if(run)return;if(time>=90)time=0;run=true;play.textContent='Ⅱ Dừng';last=performance.now();pending=requestAnimationFrame(tick)}
+function pause(){cancelAnimationFrame(pending);run=false;play.textContent=time>=90?'↻ Xem lại':'▶ Phát'}
+v.onclick=play.onclick=()=>run?pause():start();seek.oninput=()=>{time=+seek.value;refresh()};full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('main').requestFullscreen();refresh()
+</script></html>
